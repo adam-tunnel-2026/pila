@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -18,10 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
+      - run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
