@@ -3,35 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Huida</title>
+<title>Francotirador</title>
 <style>
-  html,body{margin:0;height:100%;background:#0a0c10;overflow:hidden;color:#f4efe6;
+  html,body{margin:0;height:100%;background:#0a0c10;overflow:hidden;color:#e8f0e6;
     font-family:system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
   #gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-  #vig{position:absolute;inset:0;z-index:2;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 50%,#0000 45%,#000000b8 100%)}
-  #ui{position:absolute;inset:0;z-index:3;pointer-events:none}
-  .hud{position:absolute;left:0;right:0;padding:20px 22px;display:flex;
-    justify-content:space-between;font-size:12px;letter-spacing:.2em;opacity:.9}
+  #scope{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .18s;
+    background:radial-gradient(circle at 50% 50%,#0000 0 30%,#000 62%)}
+  #scope.on{opacity:1}
+  #ret{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .18s}
+  #ret.on{opacity:1}
+  #ret .h,#ret .v{position:absolute;background:#000a;left:50%;top:50%}
+  #ret .h{width:120px;height:1px;margin-left:-60px}
+  #ret .v{height:120px;width:1px;margin-top:-60px}
+  #ret .d{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+    border-radius:50%;background:#e04b2a}
+  .hud{position:absolute;left:0;right:0;padding:18px 20px;display:flex;
+    justify-content:space-between;font-size:11px;letter-spacing:.2em;z-index:4;opacity:.85}
   #top{top:0}
-  #msg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;text-align:center;
-    background:#0a0c10dc;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
+  #wind{position:absolute;bottom:118px;left:0;right:0;text-align:center;font-size:10px;
+    letter-spacing:.3em;z-index:4;opacity:.6}
+  #btns{position:absolute;bottom:24px;left:0;right:0;display:flex;justify-content:center;
+    gap:12px;z-index:5}
+  .b{width:64px;height:64px;border-radius:50%;border:1px solid #ffffff2a;background:#0e141bcc;
+    display:grid;place-items:center;font-size:10px;letter-spacing:.1em;color:#cfe0d0}
+  .b.sh{width:80px;height:80px;background:#b8422a;border-color:#ff8a60;color:#fff;font-size:11px}
+  .b:active{transform:scale(.94)}
+  #msg{position:absolute;inset:0;z-index:6;display:grid;place-items:center;text-align:center;
+    background:#0a0c10e0;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
   #msg.hide{display:none}
-  #mtitle{font-size:24px;font-weight:300;letter-spacing:.12em}
+  #mtitle{font-size:23px;font-weight:300;letter-spacing:.12em}
   .sub{opacity:.55;font-size:12px;margin-top:10px}
   #mbtn{margin-top:24px;padding:15px 38px;border-radius:999px;border:0;
-    background:linear-gradient(180deg,#e8dcc0,#b09560);color:#191308;font-weight:700;font-size:13px;letter-spacing:.16em}
+    background:linear-gradient(180deg,#dfe6cf,#9aa87a);color:#14180c;font-weight:700;font-size:13px;letter-spacing:.16em}
 </style>
 </head>
 <body>
-<div id="ui">
-  <div class="hud" id="top"><span id="dist">0 m</span><span id="coin">0</span></div>
+<div id="scope"></div>
+<div id="ret"><div class="h"></div><div class="v"></div><div class="d"></div></div>
+<div class="hud" id="top"><span id="lvl">NIVEL 1</span><span id="ammo">5</span></div>
+<div class="hud" id="sc"><span id="score">0</span><span></span></div>
+<div id="wind">VIENTO 0</div>
+<div id="btns">
+  <div class="b" id="zoom">ZOOM</div>
+  <div class="b sh" id="fire">DISPARAR</div>
+  <div class="b" id="breath">AIRE</div>
 </div>
-<div id="vig"></div>
 <div id="msg"><div>
-  <div id="mtitle">HUIDA</div>
-  <div class="sub">Desliza a los lados para esquivar.<br>Arriba salta, abajo te deslizas.</div>
-  <button id="mbtn">CORRER</button>
+  <div id="mtitle">FRANCOTIRADOR</div>
+  <div class="sub">Arrastra para apuntar. Zoom para ver.<br>Aguanta el aire y dispara a la cabeza.</div>
+  <button id="mbtn">EMPEZAR</button>
 </div></div>
 <script type="importmap">
 {"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}
@@ -47,93 +68,93 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const gl = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 gl.setPixelRatio(Math.min(devicePixelRatio, 2));
 gl.toneMapping = THREE.ACESFilmicToneMapping;
-gl.toneMappingExposure = 1.05;
+gl.toneMappingExposure = 1.1;
 gl.domElement.id = 'gl';
 document.body.appendChild(gl.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0d1218, 20, 70);
-scene.background = new THREE.Color(0x0d1218);
+scene.fog = new THREE.Fog(0xc7b48c, 45, 160);
 
-const camera = new THREE.PerspectiveCamera(58, 1, .1, 200);
-camera.position.set(0, 3.1, 6.4);
-camera.lookAt(0, 1.3, -6);
+const camera = new THREE.PerspectiveCamera(60, 1, .1, 400);
+camera.position.set(0, 3.4, 0);
+let yaw = 0, pitch = -.02;
+
+const skyC = document.createElement('canvas'); skyC.width = 8; skyC.height = 256;
+const sx = skyC.getContext('2d');
+const sg = sx.createLinearGradient(0, 0, 0, 256);
+sg.addColorStop(0, '#3c5f8c'); sg.addColorStop(.5, '#c9b28a'); sg.addColorStop(1, '#e6d8bb');
+sx.fillStyle = sg; sx.fillRect(0, 0, 8, 256);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16),
+  new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyC), side:THREE.BackSide, fog:false}));
+scene.add(sky);
 
 const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
 const e2 = envC.getContext('2d');
 const eg = e2.createLinearGradient(0, 0, 0, 256);
-eg.addColorStop(0, '#1b2838'); eg.addColorStop(.5, '#4a5a68'); eg.addColorStop(1, '#141a1e');
+eg.addColorStop(0, '#8fa8c4'); eg.addColorStop(.5, '#d9c9a8'); eg.addColorStop(1, '#8a7a55');
 e2.fillStyle = eg; e2.fillRect(0, 0, 512, 256);
-[[300, 50, 120, '#ffe6b8'], [110, 70, 80, '#7fb0ff']].forEach(([x, y, r, c]) => {
-  const g2 = e2.createRadialGradient(x, y, 3, x, y, r);
-  g2.addColorStop(0, c); g2.addColorStop(1, c + '00');
-  e2.fillStyle = g2; e2.fillRect(0, 0, 512, 256);
-});
+const eb = e2.createRadialGradient(400, 60, 4, 400, 60, 140);
+eb.addColorStop(0, '#fff6dc'); eb.addColorStop(1, '#fff6dc00');
+e2.fillStyle = eb; e2.fillRect(0, 0, 512, 256);
 const envT = new THREE.CanvasTexture(envC);
 envT.mapping = THREE.EquirectangularReflectionMapping;
 envT.colorSpace = THREE.SRGBColorSpace;
 const pmrem = new THREE.PMREMGenerator(gl);
 scene.environment = pmrem.fromEquirectangular(envT).texture;
 
-scene.add(new THREE.HemisphereLight(0x9fc0e8, 0x141a12, .8));
-const key = new THREE.DirectionalLight(0xfff0d0, 2.4); key.position.set(4, 10, 6); scene.add(key);
-const back = new THREE.DirectionalLight(0x6fa8ff, 1.8); back.position.set(-3, 5, -10); scene.add(back);
+scene.add(new THREE.HemisphereLight(0xd8e4ff, 0x6a5a38, .9));
+const sun = new THREE.DirectionalLight(0xffe9c0, 2.8); sun.position.set(14, 12, -20); scene.add(sun);
 
-function asphalt() {
+function sand() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = '#22242a'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 22000; i++) {
-    x.fillStyle = 'rgba(255,255,255,' + Math.random() * .07 + ')';
+  x.fillStyle = '#b8a173'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26000; i++) {
+    x.fillStyle = 'rgba(0,0,0,' + Math.random() * .1 + ')';
     x.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
   }
-  for (let i = 0; i < 40; i++) {
-    x.fillStyle = 'rgba(255,214,120,.5)';
-    x.fillRect(124, Math.random() * 256, 8, 22);
-  }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 22);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40);
   return t;
 }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600),
+  new THREE.MeshPhysicalMaterial({map:sand(), roughness:.96, envMapIntensity:.25}));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-const roadTex = asphalt();
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(9, 200),
-  new THREE.MeshPhysicalMaterial({map:roadTex, roughness:.92, envMapIntensity:.3})
-);
-road.rotation.x = -Math.PI / 2;
-road.position.z = -80;
-scene.add(road);
-
-const sideMat = new THREE.MeshPhysicalMaterial({color:0x1a1d22, roughness:.85});
-for (let i = 0; i < 26; i++) {
-  for (const s of [-1, 1]) {
-    const h = 4 + Math.random() * 9;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 3.4), sideMat);
-    b.position.set(s * (6.2 + Math.random() * 1.6), h / 2, -6 - i * 7 - Math.random() * 3);
-    scene.add(b);
-  }
+const rockMat = new THREE.MeshPhysicalMaterial({color:0x8a7a5c, roughness:.95});
+for (let i = 0; i < 60; i++) {
+  const r = .4 + Math.random() * 2.6;
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
+  m.position.set((Math.random() - .5) * 140, r * .4, -20 - Math.random() * 130);
+  m.rotation.set(Math.random(), Math.random(), Math.random());
+  scene.add(m);
 }
-
-const lampMat = new THREE.MeshStandardMaterial({color:0xffe0a0, emissive:0xffc257, emissiveIntensity:4});
-for (let i = 0; i < 12; i++) {
-  const l = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 10), lampMat);
-  l.position.set(i % 2 ? 4.4 : -4.4, 4.6, -10 - i * 13);
-  scene.add(l);
+for (let i = 0; i < 14; i++) {
+  const h = 4 + Math.random() * 12;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(6, h, 6),
+    new THREE.MeshPhysicalMaterial({color:0x9a8b6c, roughness:.9}));
+  b.position.set((Math.random() - .5) * 150, h / 2, -80 - Math.random() * 90);
+  scene.add(b);
 }
 
 const composer = new EffectComposer(gl);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .7, .82));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .35, .6, .9));
 composer.addPass(new OutputPass());
 
-const LANES = [-2.1, 0, 2.1];
-let lane = 1, targetX = 0, y = 0, vy = 0, sliding = 0, jumping = false;
-let speed = 13, running = false, dist = 0, coins = 0, mixer = null, model = null;
-let obstacles = [], pickups = [], last = performance.now();
-const elDist = document.getElementById('dist'), elCoin = document.getElementById('coin');
+const headProxy = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8), new THREE.MeshBasicMaterial({visible:false}));
+const bodyProxy = new THREE.Mesh(new THREE.BoxGeometry(.55, 1.25, .35), new THREE.MeshBasicMaterial({visible:false}));
+let target = new THREE.Group(), mixer = null, moving = false;
+scene.add(headProxy, bodyProxy);
+
+const elLvl = document.getElementById('lvl'), elAmmo = document.getElementById('ammo');
+const elScore = document.getElementById('score'), elWind = document.getElementById('wind');
 const elMsg = document.getElementById('msg'), elBtn = document.getElementById('mbtn');
+const elZoom = document.getElementById('zoom'), elFire = document.getElementById('fire'), elBreath = document.getElementById('breath');
+const scopeEl = document.getElementById('scope'), retEl = document.getElementById('ret');
+
+let level = 1, score = 0, ammo = 5, wind = 0, dist = 45, zoomed = false;
+let air = 1, airUsed = false, swayT = 0, shake = 0, state = 'idle';
 
 let ac;
 function tone(f, d, v, type) {
@@ -148,138 +169,124 @@ function tone(f, d, v, type) {
 }
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
-const crateMat = new THREE.MeshPhysicalMaterial({color:0x8a6a3a, roughness:.75});
-const barMat = new THREE.MeshPhysicalMaterial({color:0xc9c9c9, metalness:.9, roughness:.3});
-const coinMat = new THREE.MeshPhysicalMaterial({color:0xffcc44, metalness:1, roughness:.15, emissive:0x6a4400});
-
-function spawn() {
-  const l = Math.floor(Math.random() * 3);
-  const z = -52;
-  if (Math.random() < .45) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), crateMat);
-    c.position.set(LANES[l], .7, z);
-    scene.add(c); obstacles.push({g:c, lane:l, kind:'low'});
-  } else {
-    const g = new THREE.Group();
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.1, .28, .3), barMat);
-    beam.position.y = 1.75;
-    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 1.75, 8), barMat);
-    p1.position.set(-1, .87, 0);
-    const p2 = p1.clone(); p2.position.x = 1;
-    g.add(beam, p1, p2);
-    g.position.set(LANES[l], 0, z);
-    scene.add(g); obstacles.push({g, lane:l, kind:'high'});
-  }
-  if (Math.random() < .5) {
-    const l2 = (l + 1 + Math.floor(Math.random() * 2)) % 3;
-    const c = new THREE.Mesh(new THREE.TorusGeometry(.28, .09, 8, 16), coinMat);
-    c.position.set(LANES[l2], 1.05, z - 6);
-    scene.add(c); pickups.push(c);
-  }
-}
-
 new GLTFLoader().load('./soldier.glb', g => {
-  model = g.scene;
-  const box = new THREE.Box3().setFromObject(model);
-  const size = new THREE.Vector3(); box.getSize(size);
-  const s = 1.8 / size.y;
-  model.scale.setScalar(s);
-  const b2 = new THREE.Box3().setFromObject(model);
-  model.position.y = -b2.min.y;
-  model.rotation.y = Math.PI;
-  scene.add(model);
-  mixer = new THREE.AnimationMixer(model);
-  const run = g.animations.find(a => /run/i.test(a.name)) || g.animations[0];
-  if (run) mixer.clipAction(run).play();
+  const m = g.scene;
+  m.scale.setScalar(1);
+  target.add(m);
+  mixer = new THREE.AnimationMixer(m);
+  const idle = g.animations.find(a => /idle/i.test(a.name)) || g.animations[0];
+  if (idle) mixer.clipAction(idle).play();
+  target.add(headProxy, bodyProxy);
+  headProxy.position.set(0, 1.62, 0);
+  bodyProxy.position.set(0, .85, 0);
+  placeTarget();
 });
 
-function reset() {
-  obstacles.forEach(o => scene.remove(o.g)); obstacles = [];
-  pickups.forEach(p => scene.remove(p)); pickups = [];
-  lane = 1; targetX = 0; y = 0; vy = 0; jumping = false; sliding = 0;
-  speed = 13; dist = 0; coins = 0; running = true;
-  elDist.textContent = '0 m'; elCoin.textContent = '0';
-  if (model) { model.position.x = 0; model.position.y = 0; }
-  elMsg.classList.add('hide');
+function placeTarget() {
+  dist = 42 + level * 5;
+  target.position.set((Math.random() - .5) * 26, 0, -dist);
+  moving = level > 2;
+  wind = (Math.random() - .5) * Math.min(level * .7, 6);
+  elWind.textContent = 'VIENTO ' + (wind > 0 ? '\u25b6 ' + wind.toFixed(1) : wind < 0 ? '\u25c0 ' + Math.abs(wind).toFixed(1) : '0');
 }
 
-let sx0 = 0, sy0 = 0, down = false;
-addEventListener('pointerdown', e => { sx0 = e.clientX; sy0 = e.clientY; down = true; });
-addEventListener('pointerup', e => {
-  if (!down || !running) return;
-  down = false;
-  const dx = e.clientX - sx0, dy = e.clientY - sy0;
-  if (Math.abs(dx) > Math.abs(dy)) {
-    if (dx > 34 && lane < 2) lane++;
-    else if (dx < -34 && lane > 0) lane--;
-    targetX = LANES[lane];
-    tone(420, .06, .04, 'square');
-  } else if (dy < -34 && !jumping) {
-    vy = 7.6; jumping = true; tone(620, .1, .05); buzz(10);
-  } else if (dy > 34 && !jumping) {
-    sliding = .55; tone(260, .1, .05);
-  }
-});
+function startLevel() {
+  ammo = 5; air = 1; airUsed = false;
+  placeTarget();
+  elLvl.textContent = 'NIVEL ' + level;
+  elAmmo.textContent = ammo;
+  elMsg.classList.add('hide');
+  state = 'aim';
+}
 
-function gameOver() {
-  running = false;
-  tone(120, .4, .09, 'sawtooth'); buzz(160);
-  elMsg.querySelector('#mtitle').textContent = 'TE ATRAPARON';
-  elMsg.querySelector('.sub').innerHTML = dist.toFixed(0) + ' metros · ' + coins + ' monedas';
-  elBtn.textContent = 'OTRA VEZ';
+function shoot() {
+  if (state !== 'aim' || ammo <= 0) return;
+  ammo--; elAmmo.textContent = ammo;
+  tone(90, .28, .1, 'sawtooth'); buzz(30); shake = .05;
+
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dir.y -= dist * .0032;
+  dir.x += wind * .028;
+  dir.normalize();
+  const ray = new THREE.Raycaster(camera.position, dir);
+  const hits = ray.intersectObjects([headProxy, bodyProxy], false);
+
+  if (hits.length) {
+    const head = hits[0].object === headProxy;
+    const pts = head ? 150 : 60;
+    score += pts; elScore.textContent = score;
+    tone(head ? 1300 : 700, .22, .08);
+    buzz(head ? 60 : 25);
+    if (head || !moving) { endLevel(true); return; }
+    headProxy.visible = true;
+  } else {
+    tone(200, .1, .04);
+  }
+  if (ammo <= 0) endLevel(false);
+}
+
+function endLevel(win) {
+  state = 'over';
+  elMsg.querySelector('#mtitle').textContent = win ? 'ABATIDO' : 'SIN MUNICI\u00d3N';
+  elMsg.querySelector('.sub').innerHTML = 'Puntos ' + score + '<br>Distancia ' + dist.toFixed(0) + ' m';
+  elBtn.textContent = win ? 'SIGUIENTE' : 'REINTENTAR';
   elMsg.classList.remove('hide');
 }
 
-let spawnT = 0;
+let sx0 = 0, sy0 = 0, drag = false;
+addEventListener('pointerdown', e => {
+  if (e.target.classList.contains('b')) return;
+  sx0 = e.clientX; sy0 = e.clientY; drag = true;
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const k = zoomed ? .00035 : .0012;
+  yaw -= (e.clientX - sx0) * k;
+  pitch -= (e.clientY - sy0) * k;
+  yaw = Math.max(-.5, Math.min(.5, yaw));
+  pitch = Math.max(-.3, Math.min(.25, pitch));
+  sx0 = e.clientX; sy0 = e.clientY;
+});
+addEventListener('pointerup', () => drag = false);
+
+elZoom.addEventListener('click', () => {
+  zoomed = !zoomed;
+  scopeEl.classList.toggle('on', zoomed);
+  retEl.classList.toggle('on', zoomed);
+  elZoom.style.borderColor = zoomed ? '#ff8a60' : '';
+  tone(520, .05, .04);
+});
+elBreath.addEventListener('click', () => {
+  if (airUsed || air <= 0) return;
+  airUsed = true;
+  tone(300, .5, .03, 'sine');
+});
+elFire.addEventListener('click', shoot);
+
+let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, .05); last = now;
   if (mixer) mixer.update(dt);
 
-  if (running) {
-    speed = Math.min(13 + dist * .06, 30);
-    dist += speed * dt;
-    elDist.textContent = dist.toFixed(0) + ' m';
-    roadTex.offset.y -= speed * dt * .045;
+  if (airUsed && air > 0) air = Math.max(0, air - dt * .5);
+  swayT += dt;
+  const breathe = Math.sin(swayT * 1.7) * (airUsed && air > 0 ? .0016 : .006);
+  const driftX = Math.sin(swayT * .7) * .004;
 
-    if (model) {
-      model.position.x += (targetX - model.position.x) * Math.min(dt * 11, 1);
-      if (jumping) {
-        vy -= 22 * dt; y += vy * dt;
-        if (y <= 0) { y = 0; vy = 0; jumping = false; }
-      }
-      model.position.y = y;
-      if (sliding > 0) { sliding -= dt; model.scale.y = 1.8 * .58; }
-      else if (!jumping) model.scale.y += (1.8 - model.scale.y) * Math.min(dt * 10, 1);
-    }
+  shake *= .85;
+  const fov = zoomed ? 16 : 60;
+  camera.fov += (fov - camera.fov) * Math.min(dt * 8, 1);
+  camera.updateProjectionMatrix();
+  camera.rotation.set(pitch + breathe, yaw + driftX, (Math.random() - .5) * shake);
+  sky.position.copy(camera.position);
 
-    spawnT += dt;
-    if (spawnT > Math.max(1.25 - dist * .0018, .62)) { spawnT = 0; spawn(); }
-
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const o = obstacles[i];
-      o.g.position.z += speed * dt;
-      if (o.g.position.z > 8) { scene.remove(o.g); obstacles.splice(i, 1); continue; }
-      if (Math.abs(o.g.position.z) < 1.1 && o.lane === lane) {
-        if (o.kind === 'low' && y < 1.05) { gameOver(); return; }
-        if (o.kind === 'high' && sliding <= 0 && y < 1.4) { gameOver(); return; }
-      }
-    }
-
-    for (let i = pickups.length - 1; i >= 0; i--) {
-      const p = pickups[i];
-      p.position.z += speed * dt;
-      p.rotation.y += dt * 4;
-      if (p.position.z > 8) { scene.remove(p); pickups.splice(i, 1); continue; }
-      if (Math.abs(p.position.z) < 1.2 && Math.abs(p.position.x - targetX) < 1 && y < 1.4) {
-        scene.remove(p); pickups.splice(i, 1);
-        coins++; elCoin.textContent = coins; tone(1180, .1, .05); buzz(8);
-      }
-    }
+  if (moving && state === 'aim') {
+    target.position.x += Math.sin(swayT * .55) * dt * 2.4;
+    target.position.x = Math.max(-16, Math.min(16, target.position.x));
   }
 
-  camera.position.x += (targetX * .45 - camera.position.x) * Math.min(dt * 5, 1);
-  camera.lookAt(targetX * .3, 1.35, -6);
   composer.render();
 }
 requestAnimationFrame(loop);
@@ -291,7 +298,11 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-elBtn.addEventListener('click', reset);
+elBtn.addEventListener('click', () => {
+  if (elBtn.textContent === 'SIGUIENTE') level++;
+  if (elBtn.textContent !== 'EMPEZAR') { score = 0; elScore.textContent = 0; }
+  startLevel();
+});
 </script>
 </body>
 </html>
