@@ -9,16 +9,16 @@
     font-family:system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
   #gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
   #vig{position:absolute;inset:0;z-index:2;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 45%,#0000 40%,#000000b0 100%)}
+    background:radial-gradient(ellipse at 50% 42%,#0000 38%,#000000c4 100%)}
   #ui{position:absolute;inset:0;z-index:3;pointer-events:none}
-  #h{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:52px;font-weight:200;
-    letter-spacing:-.03em;text-shadow:0 4px 26px #000000a0}
-  #h small{font-size:14px;letter-spacing:.2em;opacity:.6;display:block;margin-top:-6px}
-  #tilt{position:absolute;bottom:30px;left:50%;width:180px;height:5px;margin-left:-90px;
-    background:#ffffff22;border-radius:3px;overflow:hidden}
-  #tiltf{height:100%;width:50%;background:#7fe0a8;transition:background .1s}
+  #h{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:54px;font-weight:200;
+    letter-spacing:-.03em;text-shadow:0 4px 26px #000000c0}
+  #h small{font-size:13px;letter-spacing:.24em;opacity:.65;display:block;margin-top:-4px}
+  #tilt{position:absolute;bottom:30px;left:50%;width:190px;height:5px;margin-left:-95px;
+    background:#ffffff26;border-radius:3px;overflow:hidden}
+  #tiltf{height:100%;width:50%;background:#7fe0a8}
   #msg{position:absolute;inset:0;z-index:5;display:grid;place-items:center;text-align:center;
-    background:#0a0d12de;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
+    background:#0a0d12e0;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
   #msg.hide{display:none}
   #mtitle{font-size:24px;font-weight:300;letter-spacing:.12em}
   .sub{opacity:.55;font-size:12px;margin-top:10px}
@@ -31,7 +31,7 @@
 <div id="vig"></div>
 <div id="msg"><div>
   <div id="mtitle">V&Eacute;RTIGO</div>
-  <div class="sub">Mant&eacute;n pulsado a los lados para no caer.<br>Cuanto m&aacute;s subas, m&aacute;s se inclina.</div>
+  <div class="sub">Mant&eacute;n pulsado a los lados para no caer.</div>
   <button id="mbtn">SUBIR</button>
 </div></div>
 <script type="importmap">
@@ -48,32 +48,32 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const gl = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 gl.setPixelRatio(Math.min(devicePixelRatio, 2));
 gl.toneMapping = THREE.ACESFilmicToneMapping;
-gl.toneMappingExposure = 1.05;
+gl.toneMappingExposure = .98;
 gl.domElement.id = 'gl';
 document.body.appendChild(gl.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb8ccdb, 60, 260);
+scene.fog = new THREE.Fog(0x93a9bd, 70, 420);
 
-const camera = new THREE.PerspectiveCamera(62, 1, .1, 600);
-camera.position.set(2.4, 7, 6.2);
+const camera = new THREE.PerspectiveCamera(60, 1, .1, 900);
+camera.position.set(3.4, 7, 7.4);
 
 const skyC = document.createElement('canvas'); skyC.width = 8; skyC.height = 256;
 const sx = skyC.getContext('2d');
 const sg = sx.createLinearGradient(0, 0, 0, 256);
-sg.addColorStop(0, '#2f6da8'); sg.addColorStop(.45, '#a8c8e0'); sg.addColorStop(1, '#e6eef2');
+sg.addColorStop(0, '#1c4f85'); sg.addColorStop(.42, '#6f9cc4'); sg.addColorStop(.78, '#c3d3dc'); sg.addColorStop(1, '#dfe4de');
 sx.fillStyle = sg; sx.fillRect(0, 0, 8, 256);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 16),
+const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16),
   new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyC), side:THREE.BackSide, fog:false}));
 scene.add(sky);
 
 const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
 const e2 = envC.getContext('2d');
 const eg = e2.createLinearGradient(0, 0, 0, 256);
-eg.addColorStop(0, '#9dc0dd'); eg.addColorStop(.55, '#dfe9ee'); eg.addColorStop(1, '#4f6a4a');
+eg.addColorStop(0, '#5f8db8'); eg.addColorStop(.5, '#b9cbd6'); eg.addColorStop(1, '#3c5238');
 e2.fillStyle = eg; e2.fillRect(0, 0, 512, 256);
-const eb = e2.createRadialGradient(370, 55, 4, 370, 55, 150);
-eb.addColorStop(0, '#fffbe8'); eb.addColorStop(1, '#fffbe800');
+const eb = e2.createRadialGradient(380, 52, 4, 380, 52, 150);
+eb.addColorStop(0, '#fff8e0'); eb.addColorStop(1, '#fff8e000');
 e2.fillStyle = eb; e2.fillRect(0, 0, 512, 256);
 const envT = new THREE.CanvasTexture(envC);
 envT.mapping = THREE.EquirectangularReflectionMapping;
@@ -81,87 +81,114 @@ envT.colorSpace = THREE.SRGBColorSpace;
 const pmrem = new THREE.PMREMGenerator(gl);
 scene.environment = pmrem.fromEquirectangular(envT).texture;
 
-scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x2a3a28, 1.0));
-const sun = new THREE.DirectionalLight(0xfff2d6, 3.0); sun.position.set(16, 20, 12); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xc4dcf5, 0x1d2a1a, .85));
+const sun = new THREE.DirectionalLight(0xfff0cf, 2.9); sun.position.set(18, 22, 14); scene.add(sun);
+const back = new THREE.DirectionalLight(0x88b4e0, 1.0); back.position.set(-14, 8, -20); scene.add(back);
 
-const rockMat = new THREE.MeshPhysicalMaterial({color:0x8d8f92, roughness:.94, envMapIntensity:.3});
-const snowMat = new THREE.MeshPhysicalMaterial({color:0xf2f6f8, roughness:.75});
-const greenMat = new THREE.MeshPhysicalMaterial({color:0x4d6b3e, roughness:.95});
+function rocky(geo, amt) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    p.setX(i, p.getX(i) + (Math.random() - .5) * amt);
+    p.setZ(i, p.getZ(i) + (Math.random() - .5) * amt);
+    p.setY(i, p.getY(i) + (Math.random() - .5) * amt * .5);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 
-const valley = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), greenMat);
-valley.rotation.x = -Math.PI / 2; valley.position.y = -150; scene.add(valley);
+const rockMat = new THREE.MeshPhysicalMaterial({color:0x7b7f83, roughness:.95, envMapIntensity:.25});
+const darkRock = new THREE.MeshPhysicalMaterial({color:0x4e5357, roughness:.96, envMapIntensity:.2});
+const snowMat = new THREE.MeshPhysicalMaterial({color:0xeef3f6, roughness:.7});
+const greenMat = new THREE.MeshPhysicalMaterial({color:0x3f5a33, roughness:.97});
 
-for (let i = 0; i < 34; i++) {
-  const h = 40 + Math.random() * 130;
-  const r = 12 + Math.random() * 34;
-  const a = -Math.PI * .5 + (Math.random() - .5) * 2.6;
-  const d = 90 + Math.random() * 190;
-  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), rockMat);
-  m.position.set(Math.sin(a) * d, -150 + h / 2, -Math.cos(a) * d);
+const valley = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), greenMat);
+valley.rotation.x = -Math.PI / 2; valley.position.y = -170; scene.add(valley);
+
+for (let i = 0; i < 46; i++) {
+  const h = 60 + Math.random() * 190;
+  const r = 22 + Math.random() * 60;
+  const a = -Math.PI * .55 + (Math.random() - .5) * 2.8;
+  const d = 150 + Math.random() * 340;
+  const geo = rocky(new THREE.ConeGeometry(r, h, 8, 3), r * .55);
+  const m = new THREE.Mesh(geo, rockMat);
+  m.position.set(Math.sin(a) * d, -170 + h / 2, -Math.cos(a) * d);
   m.rotation.y = Math.random() * 3;
   scene.add(m);
-  if (h > 90) {
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * .42, h * .3, 5), snowMat);
-    cap.position.set(m.position.x, -150 + h * .86, m.position.z);
-    cap.rotation.y = m.rotation.y;
+  if (h > 150) {
+    const cap = new THREE.Mesh(rocky(new THREE.ConeGeometry(r * .4, h * .28, 8, 2), r * .3), snowMat);
+    cap.position.set(m.position.x, -170 + h * .87, m.position.z);
     scene.add(cap);
   }
 }
 
+const treeGeo = rocky(new THREE.ConeGeometry(.9, 4.2, 6, 2), .3);
+const treeMat = new THREE.MeshPhysicalMaterial({color:0x2f4a2a, roughness:.98});
+const N = 900;
+const forest = new THREE.InstancedMesh(treeGeo, treeMat, N);
+const dm = new THREE.Object3D();
+for (let i = 0; i < N; i++) {
+  const a = -Math.PI * .5 + (Math.random() - .5) * 2.4;
+  const d = 55 + Math.random() * 240;
+  const sc = .7 + Math.random() * 1.6;
+  dm.position.set(Math.sin(a) * d, -170 + 2.1 * sc, -Math.cos(a) * d);
+  dm.scale.setScalar(sc);
+  dm.rotation.y = Math.random() * 3;
+  dm.updateMatrix();
+  forest.setMatrixAt(i, dm.matrix);
+}
+scene.add(forest);
+
 const cliff = new THREE.Group();
-for (let i = 0; i < 16; i++) {
-  const b = new THREE.Mesh(new THREE.DodecahedronGeometry(3 + Math.random() * 3.4, 0), rockMat);
-  b.position.set(-3.4 - Math.random() * 2.4, 4 - i * 10, (Math.random() - .5) * 3);
+for (let i = 0; i < 22; i++) {
+  const b = new THREE.Mesh(rocky(new THREE.DodecahedronGeometry(3 + Math.random() * 4, 0), 1.4), darkRock);
+  b.position.set(-3.6 - Math.random() * 3, 5 - i * 9, (Math.random() - .5) * 4);
   b.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-  b.scale.set(1.2, .8, 1);
+  b.scale.set(1.3, .85, 1.1);
   cliff.add(b);
 }
 scene.add(cliff);
-const ledge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1, 4.2), rockMat);
-ledge.position.set(-1.1, .1, 0); scene.add(ledge);
+const ledge = new THREE.Mesh(rocky(new THREE.DodecahedronGeometry(2.6, 0), .5), darkRock);
+ledge.position.set(-1.3, .15, 0); ledge.scale.set(1.5, .45, 1.4); scene.add(ledge);
 
 const poleG = new THREE.Group();
-poleG.position.set(0, .5, 0);
+poleG.position.set(0, .55, 0);
 scene.add(poleG);
-const poleMat = new THREE.MeshPhysicalMaterial({color:0xd8dde0, metalness:.85, roughness:.28});
-const pole = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1, 10), poleMat);
+const poleMat = new THREE.MeshPhysicalMaterial({color:0xc9ced2, metalness:.9, roughness:.25});
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, 1, 10), poleMat);
 pole.geometry.translate(0, .5, 0);
 poleG.add(pole);
-const foot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, .07, 14), poleMat);
-poleG.add(foot);
-const platform = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .07, 18), poleMat);
+poleG.add(new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .06, 14), poleMat));
+const platform = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .06, 18), poleMat);
 poleG.add(platform);
 
 const personG = new THREE.Group();
 poleG.add(personG);
+let personMixer = null;
 new GLTFLoader().load('./soldier.glb', g => {
   const m = g.scene;
-  m.scale.setScalar(1);
-  m.rotation.y = 0;
+  m.scale.setScalar(1); m.rotation.y = .35;
   personG.add(m);
-  const mx = new THREE.AnimationMixer(m);
+  personMixer = new THREE.AnimationMixer(m);
   const idle = g.animations.find(a => /idle/i.test(a.name)) || g.animations[0];
-  if (idle) mx.clipAction(idle).play();
-  personMixer = mx;
+  if (idle) personMixer.clipAction(idle).play();
 });
 
 const canopy = new THREE.Group();
-const cloth = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-  new THREE.MeshPhysicalMaterial({color:0xd8402a, roughness:.8, side:THREE.DoubleSide}));
-cloth.scale.set(1, .32, .5);
-const cloth2 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-  new THREE.MeshPhysicalMaterial({color:0xf0c23a, roughness:.8, side:THREE.DoubleSide}));
-cloth2.scale.set(1, .32, .5); cloth2.position.x = 1.2;
+const cloth = new THREE.Mesh(new THREE.SphereGeometry(2.8, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshPhysicalMaterial({color:0xcf3a24, roughness:.8, side:THREE.DoubleSide}));
+cloth.scale.set(1, .3, .5);
+const cloth2 = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshPhysicalMaterial({color:0xefc23c, roughness:.8, side:THREE.DoubleSide}));
+cloth2.scale.set(1, .3, .5); cloth2.position.x = 1.3;
 canopy.add(cloth, cloth2);
-canopy.position.set(26, 4, -52);
+canopy.position.set(30, 2, -64);
 scene.add(canopy);
 
 const composer = new EffectComposer(gl);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .35, .6, .9));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .26, .6, .92));
 composer.addPass(new OutputPass());
 
-let personMixer = null;
 let angle = 0, angVel = 0, length = 5, height = 0, state = 'idle';
 let holdL = false, holdR = false, t = 0, best = +(localStorage.getItem('vert_best') || 0);
 const elH = document.getElementById('h'), elTilt = document.getElementById('tiltf');
@@ -182,20 +209,18 @@ function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
 function reset() {
   angle = 0; angVel = 0; length = 5; height = 0; t = 0; state = 'climb';
-  personG.position.set(0, 0, 0);
-  personG.rotation.set(0, 0, 0);
+  personG.position.set(0, 0, 0); personG.rotation.set(0, 0, 0);
   if (personG.parent !== poleG) poleG.add(personG);
   elMsg.classList.add('hide');
 }
 
 function fall() {
   state = 'over';
-  tone(90, .5, .1, 'sawtooth'); buzz(180);
+  tone(90, .5, .1, 'sawtooth'); buzz(200);
   const wp = new THREE.Vector3();
   personG.getWorldPosition(wp);
   poleG.remove(personG);
   personG.position.copy(wp);
-  personG.rotation.z = angle;
   scene.add(personG);
   elMsg.querySelector('#mtitle').textContent = 'CA\u00cdDA';
   elMsg.querySelector('.sub').innerHTML = height.toFixed(0) + ' metros<br>Mejor ' + best.toFixed(0);
@@ -218,44 +243,42 @@ function loop(now) {
   t += dt;
 
   if (state === 'climb') {
-    const torque = (holdL ? -.9 : 0) + (holdR ? .9 : 0);
-    angVel += Math.sin(angle) * 3.4 * dt;
-    angVel += torque * 2.6 * dt;
-    angVel += (Math.random() - .5) * Math.min(.55 + t * .035, 1.9) * dt;
-    angVel *= .995;
+    const torque = (holdL ? -1 : 0) + (holdR ? 1 : 0);
+    angVel += Math.sin(angle) * 2.0 * dt;
+    angVel += torque * 3.4 * dt;
+    angVel += (Math.random() - .5) * Math.min(.38 + t * .018, 1.0) * dt;
+    angVel *= .986;
     angle += angVel * dt;
 
-    height += .55 * dt;
-    length = 5 + height * .16;
+    height += .5 * dt;
+    length = 5 + height * .15;
     pole.scale.y = length;
     platform.position.y = length;
-    personG.position.y = length + .05;
-
+    personG.position.y = length + .04;
     poleG.rotation.z = angle;
-    personG.rotation.z = -angle * .35;
+    personG.rotation.z = -angle * .3;
 
-    const p = 50 + angle * 55;
+    const p = 50 + angle * 52;
     elTilt.style.width = Math.max(2, Math.min(98, p)) + '%';
-    elTilt.style.background = Math.abs(angle) > .32 ? '#e0603c' : Math.abs(angle) > .18 ? '#e0b03c' : '#7fe0a8';
+    elTilt.style.background = Math.abs(angle) > .42 ? '#e0603c' : Math.abs(angle) > .24 ? '#e0b03c' : '#7fe0a8';
     elH.innerHTML = height.toFixed(0) + '<small>METROS</small>';
     if (height > best) { best = height; localStorage.setItem('vert_best', best); }
-
-    if (Math.abs(angle) > .62) fall();
+    if (Math.abs(angle) > .8) fall();
   } else if (state === 'over') {
-    personG.position.y -= 9 * dt;
+    personG.position.y -= 11 * dt;
     personG.position.x += angVel * dt * 3;
     personG.rotation.z += angVel * dt;
   }
 
-  const top = .5 + length;
-  camera.position.y += (top + 1.6 - camera.position.y) * Math.min(dt * 3.5, 1);
-  camera.position.x = 2.4 + angle * .8;
-  camera.lookAt(0, top - .6, 0);
+  const top = .55 + length;
+  camera.position.y += (top + 1.1 - camera.position.y) * Math.min(dt * 3, 1);
+  camera.position.x = 3.4 + angle * .9;
+  camera.lookAt(0, top - 1.4, 0);
   sky.position.copy(camera.position);
 
-  canopy.position.x = 26 + Math.sin(t * .12) * 9;
-  canopy.position.y = 4 + Math.sin(t * .3) * 1.6;
-  canopy.rotation.z = Math.sin(t * .4) * .12;
+  canopy.position.x = 30 + Math.sin(t * .11) * 11;
+  canopy.position.y = 2 + Math.sin(t * .3) * 1.8;
+  canopy.rotation.z = Math.sin(t * .4) * .14;
 
   composer.render();
 }
