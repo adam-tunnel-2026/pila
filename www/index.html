@@ -3,56 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Francotirador</title>
+<title>Vértigo</title>
 <style>
-  html,body{margin:0;height:100%;background:#0a0c10;overflow:hidden;color:#e8f0e6;
+  html,body{margin:0;height:100%;background:#0a0d12;overflow:hidden;color:#eef4f8;
     font-family:system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
   #gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-  #scope{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .18s;
-    background:radial-gradient(circle at 50% 50%,#0000 0 30%,#000 62%)}
-  #scope.on{opacity:1}
-  #ret{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .18s}
-  #ret.on{opacity:1}
-  #ret .h,#ret .v{position:absolute;background:#000a;left:50%;top:50%}
-  #ret .h{width:120px;height:1px;margin-left:-60px}
-  #ret .v{height:120px;width:1px;margin-top:-60px}
-  #ret .d{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
-    border-radius:50%;background:#e04b2a}
-  .hud{position:absolute;left:0;right:0;padding:18px 20px;display:flex;
-    justify-content:space-between;font-size:11px;letter-spacing:.2em;z-index:4;opacity:.85}
-  #top{top:0}
-  #wind{position:absolute;bottom:118px;left:0;right:0;text-align:center;font-size:10px;
-    letter-spacing:.3em;z-index:4;opacity:.6}
-  #btns{position:absolute;bottom:24px;left:0;right:0;display:flex;justify-content:center;
-    gap:12px;z-index:5}
-  .b{width:64px;height:64px;border-radius:50%;border:1px solid #ffffff2a;background:#0e141bcc;
-    display:grid;place-items:center;font-size:10px;letter-spacing:.1em;color:#cfe0d0}
-  .b.sh{width:80px;height:80px;background:#b8422a;border-color:#ff8a60;color:#fff;font-size:11px}
-  .b:active{transform:scale(.94)}
-  #msg{position:absolute;inset:0;z-index:6;display:grid;place-items:center;text-align:center;
-    background:#0a0c10e0;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
+  #vig{position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%,#0000 40%,#000000b0 100%)}
+  #ui{position:absolute;inset:0;z-index:3;pointer-events:none}
+  #h{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:52px;font-weight:200;
+    letter-spacing:-.03em;text-shadow:0 4px 26px #000000a0}
+  #h small{font-size:14px;letter-spacing:.2em;opacity:.6;display:block;margin-top:-6px}
+  #tilt{position:absolute;bottom:30px;left:50%;width:180px;height:5px;margin-left:-90px;
+    background:#ffffff22;border-radius:3px;overflow:hidden}
+  #tiltf{height:100%;width:50%;background:#7fe0a8;transition:background .1s}
+  #msg{position:absolute;inset:0;z-index:5;display:grid;place-items:center;text-align:center;
+    background:#0a0d12de;backdrop-filter:blur(8px);padding:30px;line-height:1.7}
   #msg.hide{display:none}
-  #mtitle{font-size:23px;font-weight:300;letter-spacing:.12em}
+  #mtitle{font-size:24px;font-weight:300;letter-spacing:.12em}
   .sub{opacity:.55;font-size:12px;margin-top:10px}
   #mbtn{margin-top:24px;padding:15px 38px;border-radius:999px;border:0;
-    background:linear-gradient(180deg,#dfe6cf,#9aa87a);color:#14180c;font-weight:700;font-size:13px;letter-spacing:.16em}
+    background:linear-gradient(180deg,#dfeaf2,#93a8b8);color:#0f1418;font-weight:700;font-size:13px;letter-spacing:.16em}
 </style>
 </head>
 <body>
-<div id="scope"></div>
-<div id="ret"><div class="h"></div><div class="v"></div><div class="d"></div></div>
-<div class="hud" id="top"><span id="lvl">NIVEL 1</span><span id="ammo">5</span></div>
-<div class="hud" id="sc"><span id="score">0</span><span></span></div>
-<div id="wind">VIENTO 0</div>
-<div id="btns">
-  <div class="b" id="zoom">ZOOM</div>
-  <div class="b sh" id="fire">DISPARAR</div>
-  <div class="b" id="breath">AIRE</div>
-</div>
+<div id="ui"><div id="h">0<small>METROS</small></div><div id="tilt"><div id="tiltf"></div></div></div>
+<div id="vig"></div>
 <div id="msg"><div>
-  <div id="mtitle">FRANCOTIRADOR</div>
-  <div class="sub">Arrastra para apuntar. Zoom para ver.<br>Aguanta el aire y dispara a la cabeza.</div>
-  <button id="mbtn">EMPEZAR</button>
+  <div id="mtitle">V&Eacute;RTIGO</div>
+  <div class="sub">Mant&eacute;n pulsado a los lados para no caer.<br>Cuanto m&aacute;s subas, m&aacute;s se inclina.</div>
+  <button id="mbtn">SUBIR</button>
 </div></div>
 <script type="importmap">
 {"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}
@@ -68,33 +48,32 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const gl = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 gl.setPixelRatio(Math.min(devicePixelRatio, 2));
 gl.toneMapping = THREE.ACESFilmicToneMapping;
-gl.toneMappingExposure = 1.1;
+gl.toneMappingExposure = 1.05;
 gl.domElement.id = 'gl';
 document.body.appendChild(gl.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc7b48c, 45, 160);
+scene.fog = new THREE.Fog(0xb8ccdb, 60, 260);
 
-const camera = new THREE.PerspectiveCamera(60, 1, .1, 400);
-camera.position.set(0, 3.4, 0);
-let yaw = 0, pitch = -.02;
+const camera = new THREE.PerspectiveCamera(62, 1, .1, 600);
+camera.position.set(2.4, 7, 6.2);
 
 const skyC = document.createElement('canvas'); skyC.width = 8; skyC.height = 256;
 const sx = skyC.getContext('2d');
 const sg = sx.createLinearGradient(0, 0, 0, 256);
-sg.addColorStop(0, '#3c5f8c'); sg.addColorStop(.5, '#c9b28a'); sg.addColorStop(1, '#e6d8bb');
+sg.addColorStop(0, '#2f6da8'); sg.addColorStop(.45, '#a8c8e0'); sg.addColorStop(1, '#e6eef2');
 sx.fillStyle = sg; sx.fillRect(0, 0, 8, 256);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16),
+const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 16),
   new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyC), side:THREE.BackSide, fog:false}));
 scene.add(sky);
 
 const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
 const e2 = envC.getContext('2d');
 const eg = e2.createLinearGradient(0, 0, 0, 256);
-eg.addColorStop(0, '#8fa8c4'); eg.addColorStop(.5, '#d9c9a8'); eg.addColorStop(1, '#8a7a55');
+eg.addColorStop(0, '#9dc0dd'); eg.addColorStop(.55, '#dfe9ee'); eg.addColorStop(1, '#4f6a4a');
 e2.fillStyle = eg; e2.fillRect(0, 0, 512, 256);
-const eb = e2.createRadialGradient(400, 60, 4, 400, 60, 140);
-eb.addColorStop(0, '#fff6dc'); eb.addColorStop(1, '#fff6dc00');
+const eb = e2.createRadialGradient(370, 55, 4, 370, 55, 150);
+eb.addColorStop(0, '#fffbe8'); eb.addColorStop(1, '#fffbe800');
 e2.fillStyle = eb; e2.fillRect(0, 0, 512, 256);
 const envT = new THREE.CanvasTexture(envC);
 envT.mapping = THREE.EquirectangularReflectionMapping;
@@ -102,59 +81,91 @@ envT.colorSpace = THREE.SRGBColorSpace;
 const pmrem = new THREE.PMREMGenerator(gl);
 scene.environment = pmrem.fromEquirectangular(envT).texture;
 
-scene.add(new THREE.HemisphereLight(0xd8e4ff, 0x6a5a38, .9));
-const sun = new THREE.DirectionalLight(0xffe9c0, 2.8); sun.position.set(14, 12, -20); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x2a3a28, 1.0));
+const sun = new THREE.DirectionalLight(0xfff2d6, 3.0); sun.position.set(16, 20, 12); scene.add(sun);
 
-function sand() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
-  x.fillStyle = '#b8a173'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 26000; i++) {
-    x.fillStyle = 'rgba(0,0,0,' + Math.random() * .1 + ')';
-    x.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40);
-  return t;
-}
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600),
-  new THREE.MeshPhysicalMaterial({map:sand(), roughness:.96, envMapIntensity:.25}));
-ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const rockMat = new THREE.MeshPhysicalMaterial({color:0x8d8f92, roughness:.94, envMapIntensity:.3});
+const snowMat = new THREE.MeshPhysicalMaterial({color:0xf2f6f8, roughness:.75});
+const greenMat = new THREE.MeshPhysicalMaterial({color:0x4d6b3e, roughness:.95});
 
-const rockMat = new THREE.MeshPhysicalMaterial({color:0x8a7a5c, roughness:.95});
-for (let i = 0; i < 60; i++) {
-  const r = .4 + Math.random() * 2.6;
-  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
-  m.position.set((Math.random() - .5) * 140, r * .4, -20 - Math.random() * 130);
-  m.rotation.set(Math.random(), Math.random(), Math.random());
+const valley = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), greenMat);
+valley.rotation.x = -Math.PI / 2; valley.position.y = -150; scene.add(valley);
+
+for (let i = 0; i < 34; i++) {
+  const h = 40 + Math.random() * 130;
+  const r = 12 + Math.random() * 34;
+  const a = -Math.PI * .5 + (Math.random() - .5) * 2.6;
+  const d = 90 + Math.random() * 190;
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), rockMat);
+  m.position.set(Math.sin(a) * d, -150 + h / 2, -Math.cos(a) * d);
+  m.rotation.y = Math.random() * 3;
   scene.add(m);
+  if (h > 90) {
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * .42, h * .3, 5), snowMat);
+    cap.position.set(m.position.x, -150 + h * .86, m.position.z);
+    cap.rotation.y = m.rotation.y;
+    scene.add(cap);
+  }
 }
-for (let i = 0; i < 14; i++) {
-  const h = 4 + Math.random() * 12;
-  const b = new THREE.Mesh(new THREE.BoxGeometry(6, h, 6),
-    new THREE.MeshPhysicalMaterial({color:0x9a8b6c, roughness:.9}));
-  b.position.set((Math.random() - .5) * 150, h / 2, -80 - Math.random() * 90);
-  scene.add(b);
+
+const cliff = new THREE.Group();
+for (let i = 0; i < 16; i++) {
+  const b = new THREE.Mesh(new THREE.DodecahedronGeometry(3 + Math.random() * 3.4, 0), rockMat);
+  b.position.set(-3.4 - Math.random() * 2.4, 4 - i * 10, (Math.random() - .5) * 3);
+  b.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  b.scale.set(1.2, .8, 1);
+  cliff.add(b);
 }
+scene.add(cliff);
+const ledge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1, 4.2), rockMat);
+ledge.position.set(-1.1, .1, 0); scene.add(ledge);
+
+const poleG = new THREE.Group();
+poleG.position.set(0, .5, 0);
+scene.add(poleG);
+const poleMat = new THREE.MeshPhysicalMaterial({color:0xd8dde0, metalness:.85, roughness:.28});
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1, 10), poleMat);
+pole.geometry.translate(0, .5, 0);
+poleG.add(pole);
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, .07, 14), poleMat);
+poleG.add(foot);
+const platform = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .07, 18), poleMat);
+poleG.add(platform);
+
+const personG = new THREE.Group();
+poleG.add(personG);
+new GLTFLoader().load('./soldier.glb', g => {
+  const m = g.scene;
+  m.scale.setScalar(1);
+  m.rotation.y = 0;
+  personG.add(m);
+  const mx = new THREE.AnimationMixer(m);
+  const idle = g.animations.find(a => /idle/i.test(a.name)) || g.animations[0];
+  if (idle) mx.clipAction(idle).play();
+  personMixer = mx;
+});
+
+const canopy = new THREE.Group();
+const cloth = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshPhysicalMaterial({color:0xd8402a, roughness:.8, side:THREE.DoubleSide}));
+cloth.scale.set(1, .32, .5);
+const cloth2 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshPhysicalMaterial({color:0xf0c23a, roughness:.8, side:THREE.DoubleSide}));
+cloth2.scale.set(1, .32, .5); cloth2.position.x = 1.2;
+canopy.add(cloth, cloth2);
+canopy.position.set(26, 4, -52);
+scene.add(canopy);
 
 const composer = new EffectComposer(gl);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .35, .6, .9));
 composer.addPass(new OutputPass());
 
-const headProxy = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8), new THREE.MeshBasicMaterial({visible:false}));
-const bodyProxy = new THREE.Mesh(new THREE.BoxGeometry(.55, 1.25, .35), new THREE.MeshBasicMaterial({visible:false}));
-let target = new THREE.Group(), mixer = null, moving = false;
-scene.add(headProxy, bodyProxy);
-
-const elLvl = document.getElementById('lvl'), elAmmo = document.getElementById('ammo');
-const elScore = document.getElementById('score'), elWind = document.getElementById('wind');
+let personMixer = null;
+let angle = 0, angVel = 0, length = 5, height = 0, state = 'idle';
+let holdL = false, holdR = false, t = 0, best = +(localStorage.getItem('vert_best') || 0);
+const elH = document.getElementById('h'), elTilt = document.getElementById('tiltf');
 const elMsg = document.getElementById('msg'), elBtn = document.getElementById('mbtn');
-const elZoom = document.getElementById('zoom'), elFire = document.getElementById('fire'), elBreath = document.getElementById('breath');
-const scopeEl = document.getElementById('scope'), retEl = document.getElementById('ret');
-
-let level = 1, score = 0, ammo = 5, wind = 0, dist = 45, zoomed = false;
-let air = 1, airUsed = false, swayT = 0, shake = 0, state = 'idle';
 
 let ac;
 function tone(f, d, v, type) {
@@ -169,123 +180,82 @@ function tone(f, d, v, type) {
 }
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
-new GLTFLoader().load('./soldier.glb', g => {
-  const m = g.scene;
-  m.scale.setScalar(1);
-  target.add(m);
-  mixer = new THREE.AnimationMixer(m);
-  const idle = g.animations.find(a => /idle/i.test(a.name)) || g.animations[0];
-  if (idle) mixer.clipAction(idle).play();
-  target.add(headProxy, bodyProxy);
-  headProxy.position.set(0, 1.62, 0);
-  bodyProxy.position.set(0, .85, 0);
-  placeTarget();
-});
-
-function placeTarget() {
-  dist = 42 + level * 5;
-  target.position.set((Math.random() - .5) * 26, 0, -dist);
-  moving = level > 2;
-  wind = (Math.random() - .5) * Math.min(level * .7, 6);
-  elWind.textContent = 'VIENTO ' + (wind > 0 ? '\u25b6 ' + wind.toFixed(1) : wind < 0 ? '\u25c0 ' + Math.abs(wind).toFixed(1) : '0');
-}
-
-function startLevel() {
-  ammo = 5; air = 1; airUsed = false;
-  placeTarget();
-  elLvl.textContent = 'NIVEL ' + level;
-  elAmmo.textContent = ammo;
+function reset() {
+  angle = 0; angVel = 0; length = 5; height = 0; t = 0; state = 'climb';
+  personG.position.set(0, 0, 0);
+  personG.rotation.set(0, 0, 0);
+  if (personG.parent !== poleG) poleG.add(personG);
   elMsg.classList.add('hide');
-  state = 'aim';
 }
 
-function shoot() {
-  if (state !== 'aim' || ammo <= 0) return;
-  ammo--; elAmmo.textContent = ammo;
-  tone(90, .28, .1, 'sawtooth'); buzz(30); shake = .05;
-
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  dir.y -= dist * .0032;
-  dir.x += wind * .028;
-  dir.normalize();
-  const ray = new THREE.Raycaster(camera.position, dir);
-  const hits = ray.intersectObjects([headProxy, bodyProxy], false);
-
-  if (hits.length) {
-    const head = hits[0].object === headProxy;
-    const pts = head ? 150 : 60;
-    score += pts; elScore.textContent = score;
-    tone(head ? 1300 : 700, .22, .08);
-    buzz(head ? 60 : 25);
-    if (head || !moving) { endLevel(true); return; }
-    headProxy.visible = true;
-  } else {
-    tone(200, .1, .04);
-  }
-  if (ammo <= 0) endLevel(false);
-}
-
-function endLevel(win) {
+function fall() {
   state = 'over';
-  elMsg.querySelector('#mtitle').textContent = win ? 'ABATIDO' : 'SIN MUNICI\u00d3N';
-  elMsg.querySelector('.sub').innerHTML = 'Puntos ' + score + '<br>Distancia ' + dist.toFixed(0) + ' m';
-  elBtn.textContent = win ? 'SIGUIENTE' : 'REINTENTAR';
+  tone(90, .5, .1, 'sawtooth'); buzz(180);
+  const wp = new THREE.Vector3();
+  personG.getWorldPosition(wp);
+  poleG.remove(personG);
+  personG.position.copy(wp);
+  personG.rotation.z = angle;
+  scene.add(personG);
+  elMsg.querySelector('#mtitle').textContent = 'CA\u00cdDA';
+  elMsg.querySelector('.sub').innerHTML = height.toFixed(0) + ' metros<br>Mejor ' + best.toFixed(0);
+  elBtn.textContent = 'OTRA VEZ';
   elMsg.classList.remove('hide');
 }
 
-let sx0 = 0, sy0 = 0, drag = false;
 addEventListener('pointerdown', e => {
-  if (e.target.classList.contains('b')) return;
-  sx0 = e.clientX; sy0 = e.clientY; drag = true;
+  if (state !== 'climb') return;
+  if (e.clientX < innerWidth / 2) holdL = true; else holdR = true;
 });
-addEventListener('pointermove', e => {
-  if (!drag) return;
-  const k = zoomed ? .00035 : .0012;
-  yaw -= (e.clientX - sx0) * k;
-  pitch -= (e.clientY - sy0) * k;
-  yaw = Math.max(-.5, Math.min(.5, yaw));
-  pitch = Math.max(-.3, Math.min(.25, pitch));
-  sx0 = e.clientX; sy0 = e.clientY;
-});
-addEventListener('pointerup', () => drag = false);
-
-elZoom.addEventListener('click', () => {
-  zoomed = !zoomed;
-  scopeEl.classList.toggle('on', zoomed);
-  retEl.classList.toggle('on', zoomed);
-  elZoom.style.borderColor = zoomed ? '#ff8a60' : '';
-  tone(520, .05, .04);
-});
-elBreath.addEventListener('click', () => {
-  if (airUsed || air <= 0) return;
-  airUsed = true;
-  tone(300, .5, .03, 'sine');
-});
-elFire.addEventListener('click', shoot);
+addEventListener('pointerup', () => { holdL = false; holdR = false; });
+addEventListener('pointercancel', () => { holdL = false; holdR = false; });
 
 let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, .05); last = now;
-  if (mixer) mixer.update(dt);
+  if (personMixer) personMixer.update(dt);
+  t += dt;
 
-  if (airUsed && air > 0) air = Math.max(0, air - dt * .5);
-  swayT += dt;
-  const breathe = Math.sin(swayT * 1.7) * (airUsed && air > 0 ? .0016 : .006);
-  const driftX = Math.sin(swayT * .7) * .004;
+  if (state === 'climb') {
+    const torque = (holdL ? -.9 : 0) + (holdR ? .9 : 0);
+    angVel += Math.sin(angle) * 3.4 * dt;
+    angVel += torque * 2.6 * dt;
+    angVel += (Math.random() - .5) * Math.min(.55 + t * .035, 1.9) * dt;
+    angVel *= .995;
+    angle += angVel * dt;
 
-  shake *= .85;
-  const fov = zoomed ? 16 : 60;
-  camera.fov += (fov - camera.fov) * Math.min(dt * 8, 1);
-  camera.updateProjectionMatrix();
-  camera.rotation.set(pitch + breathe, yaw + driftX, (Math.random() - .5) * shake);
+    height += .55 * dt;
+    length = 5 + height * .16;
+    pole.scale.y = length;
+    platform.position.y = length;
+    personG.position.y = length + .05;
+
+    poleG.rotation.z = angle;
+    personG.rotation.z = -angle * .35;
+
+    const p = 50 + angle * 55;
+    elTilt.style.width = Math.max(2, Math.min(98, p)) + '%';
+    elTilt.style.background = Math.abs(angle) > .32 ? '#e0603c' : Math.abs(angle) > .18 ? '#e0b03c' : '#7fe0a8';
+    elH.innerHTML = height.toFixed(0) + '<small>METROS</small>';
+    if (height > best) { best = height; localStorage.setItem('vert_best', best); }
+
+    if (Math.abs(angle) > .62) fall();
+  } else if (state === 'over') {
+    personG.position.y -= 9 * dt;
+    personG.position.x += angVel * dt * 3;
+    personG.rotation.z += angVel * dt;
+  }
+
+  const top = .5 + length;
+  camera.position.y += (top + 1.6 - camera.position.y) * Math.min(dt * 3.5, 1);
+  camera.position.x = 2.4 + angle * .8;
+  camera.lookAt(0, top - .6, 0);
   sky.position.copy(camera.position);
 
-  if (moving && state === 'aim') {
-    target.position.x += Math.sin(swayT * .55) * dt * 2.4;
-    target.position.x = Math.max(-16, Math.min(16, target.position.x));
-  }
+  canopy.position.x = 26 + Math.sin(t * .12) * 9;
+  canopy.position.y = 4 + Math.sin(t * .3) * 1.6;
+  canopy.rotation.z = Math.sin(t * .4) * .12;
 
   composer.render();
 }
@@ -298,11 +268,8 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-elBtn.addEventListener('click', () => {
-  if (elBtn.textContent === 'SIGUIENTE') level++;
-  if (elBtn.textContent !== 'EMPEZAR') { score = 0; elScore.textContent = 0; }
-  startLevel();
-});
+elBtn.addEventListener('click', reset);
+reset();
 </script>
 </body>
 </html>
